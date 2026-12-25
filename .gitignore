@@ -1,0 +1,6 @@
+# Android build output
+android/build/
+
+# OS / editor noise
+.DS_Store
+*.swp

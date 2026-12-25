@@ -1,0 +1,40 @@
+name: Build and release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build APK
+        run: |
+          VERSION_NAME="${{ github.ref_type == 'tag' && github.ref_name || '1.0.0' }}"
+          VERSION_NAME="${VERSION_NAME#v}"
+          VERSION_NAME="$VERSION_NAME" ./android/build.sh
+
+      - name: Upload to GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME="${GITHUB_REF_NAME#v}"
+          gh release upload "$GITHUB_REF_NAME" "android/build/sky-dash-v${VERSION_NAME}.apk" --clobber
